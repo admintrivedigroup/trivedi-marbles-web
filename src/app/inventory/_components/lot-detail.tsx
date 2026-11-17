@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 
-import { withCloudinaryTransforms } from "@/lib/cloudinary/upload";
+import { EnhancedSlabImg } from "@/app/inventory/_components/enhanced-slab-img";
 import type { LotInfo } from "@/app/inventory/_lib/lot-detail";
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import {
@@ -77,11 +77,10 @@ type PendingSlabDelete = {
 function SlabThumbnail({ imageUrl }: { imageUrl: string | null }) {
   if (imageUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={withCloudinaryTransforms(imageUrl)}
+      <EnhancedSlabImg
+        url={imageUrl}
         alt="Slab"
-        className="aspect-4/3 w-full object-cover"
+        className="aspect-4/3 w-full bg-neutral-900 object-contain"
       />
     );
   }

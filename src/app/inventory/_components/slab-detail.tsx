@@ -18,12 +18,14 @@ import {
   MapPin,
   Package,
   Printer,
+  Sparkles,
   Tag,
   Trash2,
   X,
 } from "lucide-react";
 
-import { withCloudinaryTransforms } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
+import { EnhancedSlabImg } from "@/app/inventory/_components/enhanced-slab-img";
 import type { SlabImage, SlabMovement, ReservationHistoryEntry, SlabSiblingNav } from "@/app/inventory/_lib/slab-detail";
 
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
@@ -219,6 +221,8 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
   const [showReserveDialog, setShowReserveDialog] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  // Enhancement is on by default; staff can flip to the raw photo to check true colour.
+  const [showEnhanced, setShowEnhanced] = useState(true);
   const [lastActiveIndex, setLastActiveIndex] = useState(activeImageIndex);
 
   if (lastActiveIndex !== activeImageIndex) {
@@ -228,9 +232,30 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
 
   const activeImage = images[activeImageIndex] as SlabImage | undefined;
   const hasOriginal = Boolean(activeImage?.originalUrl);
-  const activeImageSrc = activeImage
-    ? withCloudinaryTransforms(showOriginal && activeImage.originalUrl ? activeImage.originalUrl : activeImage.imageUrl)
+  const activeImageUrl = activeImage
+    ? showOriginal && activeImage.originalUrl
+      ? activeImage.originalUrl
+      : activeImage.imageUrl
     : "";
+
+  const enhanceToggle = (variant: "light" | "dark") => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        setShowEnhanced((v) => !v);
+      }}
+      title={showEnhanced ? "Showing enhanced photo — click for the original" : "Showing original photo — click for enhanced"}
+      className={
+        variant === "light"
+          ? "absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/80"
+          : "flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
+      }
+    >
+      <Sparkles className={`h-3.5 w-3.5 ${showEnhanced ? "text-amber-300" : "opacity-60"}`} />
+      {showEnhanced ? "Enhanced" : "Original"}
+    </button>
+  );
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -352,13 +377,14 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
                     onClick={() => setIsFullscreen(true)}
                     className="relative block w-full cursor-zoom-in"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={activeImageSrc}
+                    <EnhancedSlabImg
+                      url={activeImageUrl}
+                      enhanced={showEnhanced}
                       alt={`Slab ${slab.slabCode ?? ""}`}
-                      className="aspect-9/8 w-full object-cover"
+                      className="aspect-9/8 w-full bg-neutral-900 object-contain"
                     />
                   </button>
+                  {enhanceToggle("light")}
                   {hasOriginal && (
                     <button
                       type="button"
@@ -427,7 +453,7 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={withCloudinaryTransforms(img.imageUrl)}
+                      src={withSlabThumbnail(img.imageUrl)}
                       alt={`Photo ${idx + 1}`}
                       className="h-full w-full object-cover"
                     />
@@ -734,25 +760,28 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
             </button>
           )}
 
-          {/* Compare toggle */}
-          {hasOriginal && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowOriginal((v) => !v);
-              }}
-              className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
-            >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              {showOriginal ? "Cropped" : "Compare"}
-            </button>
-          )}
+          <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
+            {enhanceToggle("dark")}
+            {/* Compare toggle */}
+            {hasOriginal && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowOriginal((v) => !v);
+                }}
+                className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                {showOriginal ? "Cropped" : "Compare"}
+              </button>
+            )}
+          </div>
 
           {/* Image */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activeImageSrc}
+          <EnhancedSlabImg
+            url={activeImageUrl}
+            enhanced={showEnhanced}
             alt={`Slab ${slab.slabCode ?? ""}`}
             className="max-h-screen max-w-full object-contain"
             onClick={(e) => e.stopPropagation()}

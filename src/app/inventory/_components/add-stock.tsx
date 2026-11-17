@@ -10,8 +10,8 @@ import {
 } from "react";
 import { LoaderCircle, Plus, Save, Settings2 } from "lucide-react";
 
-import { compressImage } from "@/lib/cloudinary/compress";
-import { uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { STUDIO_FOLDER, uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { SlabCropDialog, type SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
 
 import { saveLot } from "@/app/inventory/_actions/lot";
 import {
@@ -68,6 +68,7 @@ function createSlabRow(lotNumber: string, index: number, idSuffix: number): Slab
     id: `slab-${idSuffix}`,
     imageFile: null,
     imagePreviewUrl: null,
+    imageCrop: null,
     length: "",
     notes: "",
     rackNumber: "",
@@ -117,6 +118,7 @@ export function AddStock() {
     }),
   );
 
+  const [cropTarget, setCropTarget] = useState<{ slabId: string; file: File } | null>(null);
   const [slabs, setSlabs] = useState<SlabRow[]>([
     createSlabRow("", 0, slabCounter.current++),
   ]);
@@ -230,16 +232,24 @@ export function AddStock() {
 
   async function handleSlabImageChange(slabId: string, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
+    event.target.value = ""; // allow re-picking the same file after cancelling the crop
     if (!file) return;
-    const compressed = await compressImage(file);
+    setCropTarget({ slabId, file });
+  }
+
+  function handleCropConfirm(result: SlabCropResult) {
+    const target = cropTarget;
+    setCropTarget(null);
+    if (!target) return;
     setSlabs((prev) =>
       prev.map((slab) => {
-        if (slab.id !== slabId) return slab;
+        if (slab.id !== target.slabId) return slab;
         if (slab.imagePreviewUrl) URL.revokeObjectURL(slab.imagePreviewUrl);
         return {
           ...slab,
-          imageFile: compressed,
-          imagePreviewUrl: URL.createObjectURL(compressed),
+          imageFile: result.croppedFile,
+          imagePreviewUrl: URL.createObjectURL(result.croppedFile),
+          imageCrop: result,
         };
       }),
     );
@@ -250,7 +260,7 @@ export function AddStock() {
       prev.map((slab) => {
         if (slab.id !== slabId) return slab;
         if (slab.imagePreviewUrl) URL.revokeObjectURL(slab.imagePreviewUrl);
-        return { ...slab, imageFile: null, imagePreviewUrl: null };
+        return { ...slab, imageFile: null, imagePreviewUrl: null, imageCrop: null };
       }),
     );
   }
@@ -285,7 +295,12 @@ export function AddStock() {
         imageUrl: string;
         publicId: string;
         sortOrder: number;
+        originalUrl: string | null;
+        originalPublicId: string | null;
+        cropBox: SlabCropResult["cropBox"];
       }> = [];
+      const uploadedPublicIds = () =>
+        uploaded.flatMap((u) => (u.originalPublicId ? [u.publicId, u.originalPublicId] : [u.publicId]));
 
       try {
         const result = await saveLot(formData);
@@ -294,11 +309,12 @@ export function AddStock() {
           const pendingUploads = slabs
             .map((slab, i) => ({
               file: slab.imageFile,
+              crop: slab.imageCrop,
               slabId: result.slabIds[i] ?? null,
               sortOrder: i,
             }))
             .filter(
-              (item): item is { file: File; slabId: string; sortOrder: number } =>
+              (item): item is { file: File; crop: SlabCropResult | null; slabId: string; sortOrder: number } =>
                 item.file !== null && item.slabId !== null,
             );
 
@@ -313,12 +329,26 @@ export function AddStock() {
 
             for (const item of pendingUploads) {
               try {
-                const { secureUrl, publicId } = await uploadToCloudinary(item.file);
+                const { secureUrl, publicId } = await uploadToCloudinary(
+                  item.file,
+                  item.crop?.aiEnhanced ? { folder: STUDIO_FOLDER } : {},
+                );
+                let original: { secureUrl: string; publicId: string } | null = null;
+                if (item.crop?.originalFile) {
+                  try {
+                    original = await uploadToCloudinary(item.crop.originalFile);
+                  } catch {
+                    // The slab photo itself uploaded; losing the uncropped original only disables "Compare".
+                  }
+                }
                 uploaded.push({
                   slabId: item.slabId,
                   imageUrl: secureUrl,
                   publicId,
                   sortOrder: item.sortOrder,
+                  originalUrl: original?.secureUrl ?? null,
+                  originalPublicId: original?.publicId ?? null,
+                  cropBox: item.crop?.cropBox ?? null,
                 });
               } catch (err) {
                 uploadFailed++;
@@ -331,7 +361,7 @@ export function AddStock() {
             if (uploaded.length > 0) {
               const saveResult = await saveSlabImages(uploaded);
               if (saveResult.error) {
-                cleanupCloudinaryImages(uploaded.map((u) => u.publicId)).catch(() => {});
+                cleanupCloudinaryImages(uploadedPublicIds()).catch(() => {});
                 clearFormFields();
                 setSubmissionState({
                   ...result,
@@ -361,7 +391,7 @@ export function AddStock() {
         }
       } catch {
         if (uploaded.length > 0) {
-          cleanupCloudinaryImages(uploaded.map((u) => u.publicId)).catch(() => {});
+          cleanupCloudinaryImages(uploadedPublicIds()).catch(() => {});
         }
         setSubmissionState({
           lotId: null,
@@ -673,6 +703,13 @@ export function AddStock() {
             onRemoveSlab={removeSlab}
             onRemoveImage={removeSlabImage}
           />
+          {cropTarget && (
+            <SlabCropDialog
+              file={cropTarget.file}
+              onCancel={() => setCropTarget(null)}
+              onConfirm={handleCropConfirm}
+            />
+          )}
         </section>
 
         {/* Lot Notes */}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Layers, MapPin, Package, Phone, MessageCircle } from "lucide-react";
 
-import { withCloudinaryThumbnail } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
 import type { LotInfo } from "@/app/inventory/_lib/lot-detail";
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import { formatThickness, getStatusBadgeStyle } from "@/app/inventory/_lib/format";
@@ -102,7 +102,7 @@ export function LotPublicView({ lot, slabs }: LotPublicViewProps) {
                       {slab.thumbnailUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={withCloudinaryThumbnail(slab.thumbnailUrl)}
+                          src={withSlabThumbnail(slab.thumbnailUrl)}
                           alt={slab.slabCode ?? "Slab"}
                           className="h-full w-full object-cover"
                         />

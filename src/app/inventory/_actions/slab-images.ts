@@ -13,7 +13,8 @@ export type SlabImageInput = {
   sortOrder: number;
   originalUrl?: string | null;
   originalPublicId?: string | null;
-  cropBox?: { x: number; y: number; width: number; height: number } | null;
+  /** Bounding box of the crop; `quad` holds the 4 normalised slab corners (TL, TR, BR, BL). */
+  cropBox?: { x: number; y: number; width: number; height: number; quad?: [number, number][] } | null;
 };
 
 export type SaveSlabImagesResult = {

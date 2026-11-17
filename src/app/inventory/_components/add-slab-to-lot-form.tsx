@@ -17,7 +17,7 @@ import {
   cleanupCloudinaryImages,
   saveSlabImages,
 } from "@/app/inventory/_actions/slab-images";
-import { uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { STUDIO_FOLDER, uploadToCloudinary } from "@/lib/cloudinary/upload";
 import { useLookupOptions } from "@/app/inventory/_components/lookup-options-context";
 import { SlabCropDialog, type SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
 
@@ -134,7 +134,10 @@ export function AddSlabToLotForm({ lot }: { lot: LotMeta }) {
       if (photo) {
         setStatusMessage("Uploading photo...");
         try {
-          const { secureUrl, publicId } = await uploadToCloudinary(photo.croppedFile);
+          const { secureUrl, publicId } = await uploadToCloudinary(
+            photo.croppedFile,
+            photo.aiEnhanced ? { folder: STUDIO_FOLDER } : {},
+          );
           let originalUrl: string | null = null;
           let originalPublicId: string | null = null;
           if (photo.originalFile) {

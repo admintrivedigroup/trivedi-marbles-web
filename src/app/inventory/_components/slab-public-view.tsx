@@ -83,7 +83,7 @@ export function SlabPublicView({ slab, images, nav }: SlabPublicViewProps) {
               <img
                 src={withCloudinaryTransforms(images[activeIdx].imageUrl)}
                 alt={`Slab ${slab.slabCode ?? ""}`}
-                className="aspect-4/3 w-full object-cover"
+                className="aspect-4/3 w-full bg-neutral-900 object-contain"
               />
               <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/10 group-active:bg-black/20">
                 <div className="rounded-full bg-black/30 p-2 opacity-0 transition-opacity group-hover:opacity-100">

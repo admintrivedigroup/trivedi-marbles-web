@@ -1,6 +1,12 @@
 export type CropBox = { x: number; y: number; width: number; height: number };
 
-const DEFAULT_BOX: CropBox = { x: 0.04, y: 0.04, width: 0.92, height: 0.92 };
+// Fallback is the whole photo: a too-loose crop only shows a bit of floor,
+// a too-tight one cuts off slab corners (which buyers check for damage).
+const DEFAULT_BOX: CropBox = { x: 0, y: 0, width: 1, height: 1 };
+
+// Slabs are rarely shot square-on, so the detected texture edge sits inside
+// the tilted slab's corners. Pad outward so corners survive the crop.
+const SAFETY_PAD = 0.035;
 
 const WORK_SIZE = 240;
 const MARGIN_FRACTION = 0.06;
@@ -80,12 +86,11 @@ export async function detectSlabCropBox(img: HTMLImageElement): Promise<CropBox>
       right = Math.round(w * 0.96);
     }
 
-    const box: CropBox = {
-      x: left / w,
-      y: top / h,
-      width: (right - left) / w,
-      height: (bottom - top) / h,
-    };
+    const x0 = Math.max(0, left / w - SAFETY_PAD);
+    const y0 = Math.max(0, top / h - SAFETY_PAD);
+    const x1 = Math.min(1, right / w + SAFETY_PAD);
+    const y1 = Math.min(1, bottom / h + SAFETY_PAD);
+    const box: CropBox = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 
     if (box.width < 0.3 || box.height < 0.3) return DEFAULT_BOX;
     return box;
