@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { ArrowLeft, Check, CheckCircle2, Crop, LoaderCircle, RotateCcw, Sparkles, X } from "lucide-react";
 
 import { compressImage } from "@/lib/cloudinary/compress";
+import type { ProcessedKind } from "@/lib/cloudinary/upload";
 import { BeforeAfterSlider } from "@/app/inventory/_components/before-after-slider";
 import { detectSlabCropBox, type CropBox } from "@/lib/cloudinary/auto-crop";
 import type { Quad } from "@/lib/slab-studio/homography";
@@ -24,8 +25,10 @@ export type SlabCropResult = {
   croppedFile: File;
   originalFile: File | null;
   cropBox: SlabCropBox | null;
-  /** True when reflections were removed by AI — the photo is already studio-processed. */
+  /** True only when the saved photo actually contains AI pixels. */
   aiEnhanced: boolean;
+  /** How croppedFile was already processed; undefined = plain crop (delivery adds e_improve). */
+  processed?: ProcessedKind;
 };
 
 type SlabCropDialogProps = {
@@ -38,6 +41,8 @@ type Step = "adjust" | "cropped" | "enhancing" | "result" | "error";
 type NQuad = [number, number][]; // normalised corners
 type Drag = { corner: number | "move"; startX: number; startY: number; startQuad: NQuad };
 
+/** Below this share of AI pixels the result is effectively lighting only. */
+const MIN_AI_COVERAGE = 0.001;
 const LOUPE_SIZE = 120;
 const LOUPE_ZOOM = 3;
 
@@ -209,17 +214,21 @@ export function SlabCropDialog({ file, onCancel, onConfirm }: SlabCropDialogProp
     setStep("cropped");
   }
 
+  const aiUsed = !reflectionsSkipped && reflectionCoverage >= MIN_AI_COVERAGE;
+
   async function save(useAi: boolean) {
     const img = useAi ? enhancedRef.current : straightRef.current;
     if (!img || !quad) return;
     setIsSaving(true);
+    const aiEnhanced = useAi && aiUsed;
+    const processed: ProcessedKind | undefined = aiEnhanced ? "studio" : useAi ? "lit" : undefined;
     try {
       const base = file.name.replace(/\.[^.]+$/, "");
       const [croppedFile, originalFile] = await Promise.all([
-        rgbaToJpegFile(img, `${base}-${useAi ? "studio" : "cropped"}.jpg`),
+        rgbaToJpegFile(img, `${base}-${processed ?? "cropped"}.jpg`),
         compressImage(file),
       ]);
-      onConfirm({ croppedFile, originalFile, cropBox: quadToBox(quad), aiEnhanced: useAi });
+      onConfirm({ croppedFile, originalFile, cropBox: quadToBox(quad), aiEnhanced, processed });
     } catch {
       setIsSaving(false);
       setError("Could not prepare the photo. Please try again.");
@@ -240,7 +249,9 @@ export function SlabCropDialog({ file, onCancel, onConfirm }: SlabCropDialogProp
     adjust: "Drag the 4 corners exactly onto the slab's corners.",
     cropped: "Check the crop, then let Trivedi Studio AI remove reflections.",
     enhancing: progressText,
-    result: "Reflections removed. Stone and vein colours are untouched.",
+    result: aiUsed
+      ? "Reflections removed. Compare with the original before saving."
+      : "Only studio lighting was applied.",
     error: "Something went wrong.",
   };
 
@@ -384,7 +395,7 @@ export function SlabCropDialog({ file, onCancel, onConfirm }: SlabCropDialogProp
           {step === "result" && enhancedPreview && (
             <div className="flex flex-col items-center gap-3">
               {croppedPreview ? (
-                <BeforeAfterSlider beforeSrc={croppedPreview} afterSrc={enhancedPreview} />
+                <BeforeAfterSlider beforeSrc={croppedPreview} afterSrc={enhancedPreview} afterLabel={aiUsed ? "Enhanced" : "Lighting only"} />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={enhancedPreview} alt="Enhanced slab" className="block max-h-[56vh] max-w-full rounded" />
@@ -396,7 +407,7 @@ export function SlabCropDialog({ file, onCancel, onConfirm }: SlabCropDialogProp
                   was applied. Retry for another attempt, or use it as is.
                 </p>
               ) : (
-                reflectionCoverage < 0.001 && (
+                reflectionCoverage < MIN_AI_COVERAGE && (
                   <p className="text-xs text-gray-400">No reflections detected — only brightness adjusted.</p>
                 )
               )}

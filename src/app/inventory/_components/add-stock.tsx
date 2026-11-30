@@ -10,7 +10,7 @@ import {
 } from "react";
 import { LoaderCircle, Plus, Save, Settings2 } from "lucide-react";
 
-import { STUDIO_FOLDER, uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { uploadToCloudinary } from "@/lib/cloudinary/upload";
 import { SlabCropDialog, type SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
 
 import { saveLot } from "@/app/inventory/_actions/lot";
@@ -331,7 +331,7 @@ export function AddStock() {
               try {
                 const { secureUrl, publicId } = await uploadToCloudinary(
                   item.file,
-                  item.crop?.aiEnhanced ? { folder: STUDIO_FOLDER } : {},
+                  { processed: item.crop?.processed },
                 );
                 let original: { secureUrl: string; publicId: string } | null = null;
                 if (item.crop?.originalFile) {

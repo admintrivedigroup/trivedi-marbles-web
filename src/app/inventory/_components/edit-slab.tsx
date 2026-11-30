@@ -17,7 +17,7 @@ import {
   saveSlabImages,
 } from "@/app/inventory/_actions/slab-images";
 import { reorderSlabImages } from "@/app/inventory/_actions/reorder-slab-images";
-import { STUDIO_FOLDER, uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { uploadToCloudinary } from "@/lib/cloudinary/upload";
 import { SlabCropDialog, type SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
 import type { SlabEditImage, SlabForEdit } from "@/app/inventory/_lib/slab-edit";
 
@@ -123,7 +123,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
     try {
       const { secureUrl, publicId } = await uploadToCloudinary(
         result.croppedFile,
-        result.aiEnhanced ? { folder: STUDIO_FOLDER } : {},
+        { processed: result.processed },
       );
       let originalUrl: string | null = null;
       let originalPublicId: string | null = null;

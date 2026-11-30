@@ -7,26 +7,38 @@ export type CloudinaryUploadResult = {
 
 const DEFAULT_FOLDER = "marble-inventory";
 /**
- * AI studio-processed slab photos (reflections removed, lighting already set).
- * Delivery skips e_improve for anything in here so they aren't processed twice.
+ * Photos whose lighting is already set before upload are marked by name, so every slab
+ * photo can live in one folder: "studio" = AI removed reflections, "lit" = lighting only.
+ * Delivery skips e_improve for both so they aren't processed twice.
  */
-export const STUDIO_FOLDER = "marble-inventory/studio";
+export type ProcessedKind = "studio" | "lit";
 
 export async function uploadToCloudinary(
   file: File,
-  options: { folder?: string } = {},
+  options: { processed?: ProcessedKind } = {},
 ): Promise<CloudinaryUploadResult> {
   const { cloudName, uploadPreset } = getCloudinaryConfig();
 
   const body = new FormData();
   body.append("file", file);
   body.append("upload_preset", uploadPreset);
-  body.append("folder", options.folder ?? DEFAULT_FOLDER);
+  body.append("folder", DEFAULT_FOLDER);
+  if (options.processed) {
+    // Not crypto.randomUUID(): it doesn't exist on plain-http origins (LAN dev).
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    body.append("public_id", `${options.processed}-${id}`);
+  }
 
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    { method: "POST", body },
-  );
+  const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+  let res = await fetch(endpoint, { method: "POST", body });
+
+  if (res.status === 400 && options.processed) {
+    // The preset may refuse a custom name; fall back to the legacy subfolder, which
+    // delivery also recognises as already processed.
+    body.delete("public_id");
+    body.set("folder", `${DEFAULT_FOLDER}/studio`);
+    res = await fetch(endpoint, { method: "POST", body });
+  }
 
   if (!res.ok) {
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -46,7 +58,7 @@ const UPLOAD_SEGMENT = /\/image\/upload\//;
  *
  * - "improve": e_improve — auto brightness/contrast/white-balance. Synchronous,
  *   colour-faithful and billed as a normal transformation.
- * - "none": untouched photo (used for the Original toggle).
+ * - "none": no enhancement (photos already processed before upload).
  *
  * Deliberately NOT used (account is on Cloudinary's Free plan, 25 credits/month):
  * - e_gen_restore / e_enhance cost 100 transformations (0.1 credit) per image;
@@ -60,15 +72,16 @@ const ENHANCEMENT_TRANSFORMS: Record<ImageEnhancement, string> = {
   improve: "e_improve/",
 };
 
-function isStudioPhoto(url: string) {
-  return url.includes(`/${STUDIO_FOLDER}/`);
+function isAlreadyProcessed(url: string) {
+  // The "studio/" subfolder is where AI photos were stored before 2026-11-30.
+  return /\/marble-inventory\/(studio\/|studio-|lit-)/.test(url);
 }
 
 export function withCloudinaryTransforms(
   url: string,
   enhance: ImageEnhancement = "improve",
 ): string {
-  if (isStudioPhoto(url)) enhance = "none";
+  if (isAlreadyProcessed(url)) enhance = "none";
   return url.replace(
     UPLOAD_SEGMENT,
     `/image/upload/${ENHANCEMENT_TRANSFORMS[enhance]}f_webp,q_auto/`,
@@ -82,6 +95,6 @@ export function withCloudinaryThumbnail(url: string): string {
 
 // Slab photo thumbnails: same 300px cap plus the synchronous lighting fix.
 export function withSlabThumbnail(url: string): string {
-  const improve = isStudioPhoto(url) ? "" : "e_improve/";
+  const improve = isAlreadyProcessed(url) ? "" : "e_improve/";
   return url.replace(UPLOAD_SEGMENT, `/image/upload/${improve}w_300,h_300,c_limit,f_webp,q_auto/`);
 }
