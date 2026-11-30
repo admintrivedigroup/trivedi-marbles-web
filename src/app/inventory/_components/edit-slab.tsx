@@ -231,7 +231,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
                 name="length"
                 type="number"
                 min="0"
-                step="0.1"
+                step="any"
                 value={form.length}
                 onChange={handleChange}
                 placeholder="0"
@@ -248,7 +248,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
                 name="width"
                 type="number"
                 min="0"
-                step="0.1"
+                step="any"
                 value={form.width}
                 onChange={handleChange}
                 placeholder="0"

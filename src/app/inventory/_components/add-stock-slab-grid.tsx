@@ -119,7 +119,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.length}
                     onChange={(e) => onFieldChange(slab.id, "length", e.target.value)}
                     placeholder="0"
@@ -131,7 +131,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.width}
                     onChange={(e) => onFieldChange(slab.id, "width", e.target.value)}
                     placeholder="0"
@@ -249,7 +249,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.length}
                     onChange={(e) => onFieldChange(slab.id, "length", e.target.value)}
                     placeholder="0"
@@ -262,7 +262,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.width}
                     onChange={(e) => onFieldChange(slab.id, "width", e.target.value)}
                     placeholder="0"
