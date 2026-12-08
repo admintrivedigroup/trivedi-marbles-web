@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, ArrowLeft } from "lucide-react";
 import type { PickerLot, PickerSlab } from "@/app/inventory/(fullscreen)/visualize/page";
+import { warmModelsOnce } from "@/lib/visualizerM2F/warmModelsOnce";
 
 type Props = {
   lots: PickerLot[];
@@ -72,6 +73,12 @@ function LotCard({ lot, onClick }: { lot: PickerLot; onClick: () => void }) {
 export function VisualizerPicker({ lots }: Props) {
   const [query, setQuery] = useState("");
   const [selectedLot, setSelectedLot] = useState<PickerLot | null>(null);
+
+  // Kick off the Replicate cold-start the moment the visualizer opens, so the 1–4 min model
+  // boot overlaps with the user browsing lots/slabs here — by the time they pick one and the
+  // render page runs the real pipeline, the containers are already warm. Throttled inside
+  // warmModelsOnce so it won't re-fire on the render page right after.
+  useEffect(() => { warmModelsOnce(); }, []);
 
   if (selectedLot) {
     return (

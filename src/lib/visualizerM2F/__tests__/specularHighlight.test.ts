@@ -51,7 +51,7 @@ describe("findFloorAnchorBelowMask", () => {
 describe("computeSpecularParams", () => {
   it("uses the base intensity when no depth is provided", () => {
     const params = computeSpecularParams({ x: 100, y: 150 }, null, W, IDENTITY_H);
-    expect(params.intensity).toBeCloseTo(0.5, 5);
+    expect(params.intensity).toBeCloseTo(0.68, 5); // SPECULAR_BASE_INTENSITY
     expect(params.au).toBeCloseTo(100 / W, 5);
     expect(params.av).toBeCloseTo(150 / H, 5);
     expect(params.radiusU).toBeGreaterThan(0);

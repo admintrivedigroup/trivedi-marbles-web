@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { runMask2Former }     from "@/lib/visualizerM2F/actions/runMask2Former";
 import { runDepthEstimation } from "@/lib/visualizerM2F/actions/runDepthEstimation";
 import { runSam2 }            from "@/lib/visualizerM2F/actions/runSam2";
-import { warmVisualizerModels } from "@/lib/visualizerM2F/actions/warmVisualizerModels";
+import { warmModelsOnce } from "@/lib/visualizerM2F/warmModelsOnce";
 import { fetchTextureBase64 } from "@/lib/visualizerM2F/actions/fetchTextureBase64";
 import { getCategory, getLabelColor } from "@/lib/visualizerM2F/labelMap";
 import { generateSegOverlay, renderMarbleOnSurface } from "@/lib/visualizerM2F/renderUtils";
@@ -86,30 +86,6 @@ async function compressPhoto(file: File): Promise<File> {
     img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
     img.src = url;
   });
-}
-
-const WARM_KEY         = "visualizerM2F:lastWarm";
-const WARM_INTERVAL_MS = 4 * 60 * 1000; // models stay booted for a few minutes after a run
-
-// Boots the AI models in the background as soon as the visualizer opens — see
-// warmVisualizerModels. Throttled per browser tab so reopening the page doesn't re-fire it.
-function warmModelsOnce() {
-  try {
-    const last = Number(sessionStorage.getItem(WARM_KEY) ?? 0);
-    if (Date.now() - last < WARM_INTERVAL_MS) return;
-    sessionStorage.setItem(WARM_KEY, String(Date.now()));
-  } catch {
-    // Storage unavailable — warm anyway; an extra tiny prediction is harmless.
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, 256, 256);
-  canvas.toBlob((blob) => {
-    if (blob) void warmVisualizerModels(new File([blob], "warm.jpg", { type: "image/jpeg" })).catch(() => {});
-  }, "image/jpeg", 0.6);
 }
 
 /** A slab's recorded feet dimensions, or null when inventory has none (renderer falls back to a default). */
