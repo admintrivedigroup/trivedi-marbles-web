@@ -445,16 +445,24 @@ function boxBlur3(src: Float32Array, W: number, H: number, r: number): Float32Ar
 }
 
 const SHADOW_STRENGTH    = 0.85;  // how strongly the low-freq (ambient shadow) layer modulates the texture
-const HIGHLIGHT_STRENGTH = 0;     // high-freq layer carries the OLD floor's own grain/veining (that's what "high
-                                   // frequency" means for a patterned floor), so reapplying it prints the old
-                                   // floor's pattern onto the new slab. Disabled — lowMul (blurred, pattern-free
-                                   // ambient shadow) plus the art-directed specular hotspot carry realism instead.
+// The high-freq layer (highRes = orig luminance − blurred) carries two things mixed together:
+//   (a) the OLD floor's own grain/veining — low-amplitude, roughly balanced around zero — which we do
+//       NOT want, because reapplying it prints the previous floor's pattern onto the new slab; and
+//   (b) genuine specular highlights / reflections — high-amplitude POSITIVE spikes (window glare,
+//       glossy sheen) — which we DO want, because they are what makes polished stone read as polished.
+// Earlier this was fully disabled (strength 0) to kill (a), but that also threw away (b) and left the
+// slab matte/flat. Instead we now keep only the bright side, above a threshold: residuals below
+// HIGHLIGHT_THRESHOLD are treated as old-floor grain and dropped; the excess above it is screen-blended
+// in (see compositeLit). The dark side (negative residual = old floor's dark veins) stays dropped —
+// ambient shadow is already carried, pattern-free, by lowMul.
+const HIGHLIGHT_STRENGTH  = 0.5;
+const HIGHLIGHT_THRESHOLD = 20;   // luminance units; below this a positive residual is old-floor grain, not a highlight
 const LOW_MUL_MIN = 0.4, LOW_MUL_MAX = 1.75; // clamp so deep shadows/hot spots don't crush or blow out the texture
 // The camera estimate measures the floor in multiples of the camera's own height, so one
 // assumed number turns that into feet. Room photos are taken hand-held or at eye level,
 // roughly 4.5–5.5 ft up; being off by 10% makes slabs 10% too big or small.
 const ASSUMED_CAMERA_HEIGHT_FT = 5;
-const REFLECTION_MATTE = 0.12, REFLECTION_GLOSS = 0.28; // peak share of the mirrored room shown over the slab
+const REFLECTION_MATTE = 0.16, REFLECTION_GLOSS = 0.42; // peak share of the mirrored room shown over the slab (raised for a wetter polished look)
 const FEATHER_PX_FRAC = 1 / 900; // floor-boundary feather width as a fraction of min(W,H)
 
 function computeLightingLayers(
@@ -589,16 +597,16 @@ function compositeLit(
 ): [number, number, number] {
   let r = srcR * lowMul, g = srcG * lowMul, b = srcB * lowMul;
 
-  const eff = highRes * HIGHLIGHT_STRENGTH;
-  if (eff >= 0) {
-    // Screen blend — brightens toward specular highlights/reflections without clipping.
-    r = 255 - (255 - r) * (255 - eff) / 255;
-    g = 255 - (255 - g) * (255 - eff) / 255;
-    b = 255 - (255 - b) * (255 - eff) / 255;
-  } else {
-    // Multiply blend — reintroduces fine shadow detail the low-freq layer missed.
-    const f = Math.max(0, 1 + eff / 255);
-    r *= f; g *= f; b *= f;
+  // Positive-only, thresholded highlight. Only bright residuals that clear HIGHLIGHT_THRESHOLD
+  // (genuine specular glare / glossy sheen) pass; the small residuals that make up the old floor's
+  // grain/veining, and all negative residuals (its dark veins), are dropped so the previous floor's
+  // pattern never prints through. The survivors are screen-blended — brighten toward the highlight
+  // without clipping. Ambient shadow is handled separately by lowMul above.
+  const hi = highRes > HIGHLIGHT_THRESHOLD ? (highRes - HIGHLIGHT_THRESHOLD) * HIGHLIGHT_STRENGTH : 0;
+  if (hi > 0) {
+    r = 255 - (255 - r) * (255 - hi) / 255;
+    g = 255 - (255 - g) * (255 - hi) / 255;
+    b = 255 - (255 - b) * (255 - hi) / 255;
   }
 
   const effOp = op * edgeA;
@@ -629,10 +637,17 @@ export type SpecularHighlight = {
 };
 
 const LIGHT_SOURCE_LABEL_RE = /window|windowpane|skylight|lamp|chandelier|sconce|streetlight/i;
-const SPECULAR_RADIUS_U        = 0.16;
-const SPECULAR_RADIUS_V        = 0.22;
-const SPECULAR_BASE_INTENSITY  = 0.5;
+const SPECULAR_RADIUS_U        = 0.20;
+const SPECULAR_RADIUS_V        = 0.28;
+const SPECULAR_BASE_INTENSITY  = 0.68;
 const SPECULAR_FALLOFF_CUTOFF2 = 9; // 3σ² — beyond this, contribution is visually negligible
+
+// Used when no light-source segment is found. A wide, low-intensity lobe centred over the mid-far
+// floor (UV v≈0.4, where light from an unseen window/ceiling typically lands) — reads as a general
+// polished sheen rather than a hotspot, so even photos without a detected light get some gloss.
+const FALLBACK_SPECULAR: SpecularHighlight = {
+  au: 0.5, av: 0.4, radiusU: 0.45, radiusV: 0.55, intensity: 0.32,
+};
 
 /**
  * Walks straight down from a light-source mask's lowest point (its sill/base — the
@@ -900,8 +915,12 @@ UV range across ALL floor pixels (sampled): u=[${uMin.toFixed(4)}, ${uMax.toFixe
   const contactShadow = computeContactShadow(occMask, W, H);
   for (let i = 0; i < W * H; i++) lowMul[i] = lowMul[i]! * contactShadow[i]!;
 
+  // Prefer the art-directed hotspot anchored to a detected light source. When no light source
+  // is segmented (common — many room photos don't surface a window/lamp mask), fall back to a
+  // broad, soft sheen over the mid-far floor instead of leaving the slab with no gloss at all.
   const specular = h
-    ? await computeSpecularHighlight(segments ?? [], depthBase64 ?? null, surfMask, W, H, h)
+    ? (await computeSpecularHighlight(segments ?? [], depthBase64 ?? null, surfMask, W, H, h))
+      ?? FALLBACK_SPECULAR
     : null;
 
   const reflection = computeFloorReflection(origPx, surfMask, W, H);
@@ -1009,18 +1028,24 @@ export async function renderTextureFromGeometry(
         // ((x % 1) + 1) % 1  gives the fractional part in [0,1) for any sign of x.
         const slabFracU = ((rawU / slabW) % 1 + 1) % 1;
         const slabFracV = ((rawV / slabH) % 1 + 1) % 1;
-        const inJoint   = slabFracU < halfJointU || slabFracU > 1 - halfJointU
-                       || slabFracV < halfJointV || slabFracV > 1 - halfJointV;
 
-        if (inJoint) {
-          const [jr0, jg0, jb0] = compositeLit(
-            jointRgb[0]!, jointRgb[1]!, jointRgb[2]!,
-            origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
-            lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
-          );
-          const [jr, jg, jb] = applySpecularHighlight(jr0, jg0, jb0, rawU, rawV, specular);
-          result[ri] = jr; result[ri + 1] = jg; result[ri + 2] = jb;
-        } else if (isSequential) {
+        // Anti-aliased grout coverage (0..1), replacing the old hard in/out joint test. The hard
+        // test sampled one point per pixel, so thin joint lines far from the camera aliased into
+        // dots/dashes, and where four slabs meet the two joint bands stacked into a dark diamond.
+        // Instead, measure how much of THIS pixel the grout band covers: project the pixel's size
+        // into slab-fraction units via the homography Jacobian (fpU/fpV = Δ slabFrac per screen
+        // pixel), then take the signed distance from the band edge over that footprint. Distant
+        // joints become faint, continuous ~1px lines; corners blend smoothly. jointColor is mixed
+        // into each slab branch below by jointA instead of being painted as a separate hard pass.
+        const wDen = h[6]! * imgX + h[7]! * imgY + 1;
+        const aWDen = Math.abs(wDen) < 1e-8 ? 1e-8 : Math.abs(wDen);
+        const fpU  = Math.hypot(h[0]! - rawU * h[6]!, h[1]! - rawU * h[7]!) / (aWDen * slabW);
+        const fpV  = Math.hypot(h[3]! - rawV * h[6]!, h[4]! - rawV * h[7]!) / (aWDen * slabH);
+        const covU = halfJointU > 0 && fpU > 1e-9 ? (halfJointU - Math.min(slabFracU, 1 - slabFracU)) / fpU + 0.5 : 0;
+        const covV = halfJointV > 0 && fpV > 1e-9 ? (halfJointV - Math.min(slabFracV, 1 - slabFracV)) / fpV + 0.5 : 0;
+        const jointA = Math.max(0, Math.min(1, Math.max(covU, covV)));
+
+        if (isSequential) {
           // ── Sequential ────────────────────────────────────────────────────────
           // Sampling depends ONLY on rawU, rawV, slabW, slabH, sc, rotation.
           // No col, row, localU, or localV anywhere in this branch.
@@ -1039,8 +1064,11 @@ export async function renderTextureFromGeometry(
           const wu = ((su % 1) + 1) % 1;   // mirrors sampleBilinear's internal wrap
           const wv = ((sv % 1) + 1) % 1;
           const [tr, tg, tb] = sampleBilinear(texPx, texW, texH, su, sv);
+          // Blend grout over the lit slab by its anti-aliased coverage (jointA).
           const [sr0, sg0, sb0] = compositeLit(
-            tr * brt, tg * brt, tb * brt,
+            tr * brt * (1 - jointA) + jointRgb[0]! * jointA,
+            tg * brt * (1 - jointA) + jointRgb[1]! * jointA,
+            tb * brt * (1 - jointA) + jointRgb[2]! * jointA,
             origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
             lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
           );
@@ -1099,8 +1127,11 @@ export async function renderTextureFromGeometry(
 
             const [tr, tg, tb] = sampleBilinear(texPx, texW, texH, su, sv);
             const totalBrt = brt * p.brightness;
+            // Blend grout over the lit slab by its anti-aliased coverage (jointA).
             const [rr0, rg0, rb0] = compositeLit(
-              tr * totalBrt, tg * totalBrt, tb * totalBrt,
+              tr * totalBrt * (1 - jointA) + jointRgb[0]! * jointA,
+              tg * totalBrt * (1 - jointA) + jointRgb[1]! * jointA,
+              tb * totalBrt * (1 - jointA) + jointRgb[2]! * jointA,
               origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
               lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
             );
