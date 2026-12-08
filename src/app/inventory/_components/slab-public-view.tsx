@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MapPin, Package, Phone, MessageCircle, Layers, X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 
-import { withCloudinaryTransforms } from "@/lib/cloudinary/upload";
+import { cldUrl } from "@/lib/cloudinary/upload";
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import type { SlabImage, SlabSiblingNav } from "@/app/inventory/_lib/slab-detail";
 import { formatThickness, getStatusBadgeStyle } from "@/app/inventory/_lib/format";
@@ -81,7 +81,7 @@ export function SlabPublicView({ slab, images, nav }: SlabPublicViewProps) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={withCloudinaryTransforms(images[activeIdx].imageUrl)}
+                src={cldUrl(images[activeIdx].imageUrl, { tier: "card" })}
                 alt={`Slab ${slab.slabCode ?? ""}`}
                 className="aspect-4/3 w-full bg-neutral-900 object-contain"
               />
@@ -114,7 +114,7 @@ export function SlabPublicView({ slab, images, nav }: SlabPublicViewProps) {
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={withCloudinaryTransforms(images[activeIdx].imageUrl)}
+              src={cldUrl(images[activeIdx].imageUrl, { tier: "full" })}
               alt={`Slab ${slab.slabCode ?? ""}`}
               className="max-h-[90vh] max-w-full rounded-xl object-contain shadow-2xl"
               onClick={(e) => e.stopPropagation()}
@@ -141,7 +141,7 @@ export function SlabPublicView({ slab, images, nav }: SlabPublicViewProps) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={withCloudinaryTransforms(img.imageUrl)}
+                  src={cldUrl(img.imageUrl, { tier: "thumb" })}
                   alt={`Photo ${idx + 1}`}
                   className="h-full w-full object-cover"
                 />

@@ -756,6 +756,7 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
           {/* Image */}
           <EnhancedSlabImg
             url={activeImageUrl}
+            tier="full"
             alt={`Slab ${slab.slabCode ?? ""}`}
             className="max-h-screen max-w-full object-contain"
             onClick={(e) => e.stopPropagation()}

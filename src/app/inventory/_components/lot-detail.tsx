@@ -80,6 +80,7 @@ function SlabThumbnail({ imageUrl }: { imageUrl: string | null }) {
       <EnhancedSlabImg
         url={imageUrl}
         alt="Slab"
+        loading="lazy"
         className="aspect-4/3 w-full bg-neutral-900 object-contain"
       />
     );

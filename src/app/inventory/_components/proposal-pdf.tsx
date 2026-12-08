@@ -3,6 +3,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { formatSize } from "@/app/inventory/_lib/format";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 // ── Update contact/address once available ─────────────────────────────────────
 const CONTACT = {
@@ -456,7 +457,7 @@ export function ProposalDocument({ referenceNo, date, clientName, items, logoUrl
           <View style={s.bigPhotoFrame}>
             <View style={s.bigPhotoWrap}>
               {slab.photoUrl ? (
-                <Image src={slab.photoUrl} style={s.bigPhoto} />
+                <Image src={cldUrl(slab.photoUrl, { tier: "full", format: "jpg" })} style={s.bigPhoto} />
               ) : (
                 <Text style={s.noPhotoText}>No image available</Text>
               )}

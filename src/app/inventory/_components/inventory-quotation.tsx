@@ -17,6 +17,7 @@ import {
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import { logQuotation } from "@/app/inventory/_actions/log-quotation";
 import { LotSlabPickerModal } from "./lot-slab-picker-modal";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 type QuotationItem = {
   dbId: string;
@@ -719,7 +720,8 @@ export function InventoryQuotation({ slabs, initialLotId, initialSlabId }: Inven
                         {group.thumbnailUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={group.thumbnailUrl}
+                            src={cldUrl(group.thumbnailUrl, { tier: "thumb" })}
+                            loading="lazy"
                             alt={group.marbleName ?? "Marble slab"}
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />

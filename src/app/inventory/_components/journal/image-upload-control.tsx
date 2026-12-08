@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Loader2, Upload, Link as LinkIcon } from "lucide-react";
 
 import { compressImage } from "@/lib/cloudinary/compress";
-import { uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { cldUrl, uploadToCloudinary } from "@/lib/cloudinary/upload";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./field-kit";
 
@@ -68,7 +68,7 @@ export function ImageUploadControl({
         >
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt="" className="h-full w-full object-cover" />
+            <img src={cldUrl(url, { tier: "card", enhance: "none" })} alt="" className="h-full w-full object-cover" />
           ) : isUploading ? (
             <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
           ) : (

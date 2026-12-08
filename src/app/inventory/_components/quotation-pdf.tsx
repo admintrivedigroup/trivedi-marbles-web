@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 // ── Update phone once available ────────────────────────────────────────────
 const COMPANY = {
@@ -377,7 +378,7 @@ export function QuotationDocument({
 
                 <View style={s.colImg}>
                   {item.thumbnailUrl ? (
-                    <Image src={item.thumbnailUrl} style={s.thumbImg} />
+                    <Image src={cldUrl(item.thumbnailUrl, { tier: "thumb", format: "jpg" })} style={s.thumbImg} />
                   ) : (
                     <View style={s.thumbPlaceholder} />
                   )}
