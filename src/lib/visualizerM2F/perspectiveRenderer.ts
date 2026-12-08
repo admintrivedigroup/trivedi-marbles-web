@@ -1028,18 +1028,24 @@ export async function renderTextureFromGeometry(
         // ((x % 1) + 1) % 1  gives the fractional part in [0,1) for any sign of x.
         const slabFracU = ((rawU / slabW) % 1 + 1) % 1;
         const slabFracV = ((rawV / slabH) % 1 + 1) % 1;
-        const inJoint   = slabFracU < halfJointU || slabFracU > 1 - halfJointU
-                       || slabFracV < halfJointV || slabFracV > 1 - halfJointV;
 
-        if (inJoint) {
-          const [jr0, jg0, jb0] = compositeLit(
-            jointRgb[0]!, jointRgb[1]!, jointRgb[2]!,
-            origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
-            lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
-          );
-          const [jr, jg, jb] = applySpecularHighlight(jr0, jg0, jb0, rawU, rawV, specular);
-          result[ri] = jr; result[ri + 1] = jg; result[ri + 2] = jb;
-        } else if (isSequential) {
+        // Anti-aliased grout coverage (0..1), replacing the old hard in/out joint test. The hard
+        // test sampled one point per pixel, so thin joint lines far from the camera aliased into
+        // dots/dashes, and where four slabs meet the two joint bands stacked into a dark diamond.
+        // Instead, measure how much of THIS pixel the grout band covers: project the pixel's size
+        // into slab-fraction units via the homography Jacobian (fpU/fpV = Δ slabFrac per screen
+        // pixel), then take the signed distance from the band edge over that footprint. Distant
+        // joints become faint, continuous ~1px lines; corners blend smoothly. jointColor is mixed
+        // into each slab branch below by jointA instead of being painted as a separate hard pass.
+        const wDen = h[6]! * imgX + h[7]! * imgY + 1;
+        const aWDen = Math.abs(wDen) < 1e-8 ? 1e-8 : Math.abs(wDen);
+        const fpU  = Math.hypot(h[0]! - rawU * h[6]!, h[1]! - rawU * h[7]!) / (aWDen * slabW);
+        const fpV  = Math.hypot(h[3]! - rawV * h[6]!, h[4]! - rawV * h[7]!) / (aWDen * slabH);
+        const covU = halfJointU > 0 && fpU > 1e-9 ? (halfJointU - Math.min(slabFracU, 1 - slabFracU)) / fpU + 0.5 : 0;
+        const covV = halfJointV > 0 && fpV > 1e-9 ? (halfJointV - Math.min(slabFracV, 1 - slabFracV)) / fpV + 0.5 : 0;
+        const jointA = Math.max(0, Math.min(1, Math.max(covU, covV)));
+
+        if (isSequential) {
           // ── Sequential ────────────────────────────────────────────────────────
           // Sampling depends ONLY on rawU, rawV, slabW, slabH, sc, rotation.
           // No col, row, localU, or localV anywhere in this branch.
@@ -1058,8 +1064,11 @@ export async function renderTextureFromGeometry(
           const wu = ((su % 1) + 1) % 1;   // mirrors sampleBilinear's internal wrap
           const wv = ((sv % 1) + 1) % 1;
           const [tr, tg, tb] = sampleBilinear(texPx, texW, texH, su, sv);
+          // Blend grout over the lit slab by its anti-aliased coverage (jointA).
           const [sr0, sg0, sb0] = compositeLit(
-            tr * brt, tg * brt, tb * brt,
+            tr * brt * (1 - jointA) + jointRgb[0]! * jointA,
+            tg * brt * (1 - jointA) + jointRgb[1]! * jointA,
+            tb * brt * (1 - jointA) + jointRgb[2]! * jointA,
             origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
             lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
           );
@@ -1118,8 +1127,11 @@ export async function renderTextureFromGeometry(
 
             const [tr, tg, tb] = sampleBilinear(texPx, texW, texH, su, sv);
             const totalBrt = brt * p.brightness;
+            // Blend grout over the lit slab by its anti-aliased coverage (jointA).
             const [rr0, rg0, rb0] = compositeLit(
-              tr * totalBrt, tg * totalBrt, tb * totalBrt,
+              tr * totalBrt * (1 - jointA) + jointRgb[0]! * jointA,
+              tg * totalBrt * (1 - jointA) + jointRgb[1]! * jointA,
+              tb * totalBrt * (1 - jointA) + jointRgb[2]! * jointA,
               origPx[ri]!, origPx[ri + 1]!, origPx[ri + 2]!,
               lowMul[i]!, highRes[i]!, edgeAlpha[i]!, op,
             );
