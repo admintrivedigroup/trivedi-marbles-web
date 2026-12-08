@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { withCloudinaryTransforms } from "@/lib/cloudinary/upload";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 export type CollectionLot = {
   id: string;
@@ -31,7 +31,7 @@ function extractImages(slabs: SlabRow[]): { url: string; label: string }[] {
     for (const img of sorted) {
       if (img.image_url) {
         images.push({
-          url: withCloudinaryTransforms(img.image_url),
+          url: cldUrl(img.image_url, { tier: "full" }),
           label: slab.slab_code ?? "Slab",
         });
       }

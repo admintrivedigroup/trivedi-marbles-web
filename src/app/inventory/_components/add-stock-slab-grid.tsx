@@ -3,10 +3,14 @@
 import { type ChangeEvent } from "react";
 import { Camera, Trash2, X } from "lucide-react";
 
+import type { SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
+
 export type SlabRow = {
   id: string;
   imageFile: File | null;
   imagePreviewUrl: string | null;
+  /** Crop/AI details for imageFile (original photo, corners, whether AI-enhanced). */
+  imageCrop: SlabCropResult | null;
   length: string;
   notes: string;
   rackNumber: string;
@@ -15,7 +19,7 @@ export type SlabRow = {
   width: string;
 };
 
-export type SlabFieldKey = keyof Omit<SlabRow, "id" | "slabCodeAuto" | "imageFile" | "imagePreviewUrl">;
+export type SlabFieldKey = keyof Omit<SlabRow, "id" | "slabCodeAuto" | "imageFile" | "imagePreviewUrl" | "imageCrop">;
 
 export function calcSqft(length: string, width: string) {
   const l = parseFloat(length);
@@ -115,7 +119,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.length}
                     onChange={(e) => onFieldChange(slab.id, "length", e.target.value)}
                     placeholder="0"
@@ -127,7 +131,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.width}
                     onChange={(e) => onFieldChange(slab.id, "width", e.target.value)}
                     placeholder="0"
@@ -245,7 +249,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.length}
                     onChange={(e) => onFieldChange(slab.id, "length", e.target.value)}
                     placeholder="0"
@@ -258,7 +262,7 @@ export function SlabGrid({
                   <input
                     type="number"
                     min="0"
-                    step="0.1"
+                    step="any"
                     value={slab.width}
                     onChange={(e) => onFieldChange(slab.id, "width", e.target.value)}
                     placeholder="0"

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Package, Ruler, Search, X } from "lucide-react";
 
 import { ActivitySpinner } from "@/components/ui/activity-spinner";
-import { withCloudinaryThumbnail } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
 import type { RankedSlab } from "@/app/inventory/_lib/advanced-search";
 import type { StockLookupOption } from "@/app/inventory/_lib/stock";
 import { formatNumber, formatSize, getStatusColor } from "@/app/inventory/_lib/format";
@@ -241,7 +241,7 @@ function SlabResultCard({ slab }: { slab: RankedSlab }) {
         {slab.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={withCloudinaryThumbnail(slab.thumbnailUrl)}
+            src={withSlabThumbnail(slab.thumbnailUrl)}
             alt={slab.marbleName ?? "Slab"}
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           />

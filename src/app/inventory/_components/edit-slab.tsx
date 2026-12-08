@@ -17,7 +17,7 @@ import {
   saveSlabImages,
 } from "@/app/inventory/_actions/slab-images";
 import { reorderSlabImages } from "@/app/inventory/_actions/reorder-slab-images";
-import { uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { cldUrl, uploadToCloudinary } from "@/lib/cloudinary/upload";
 import { SlabCropDialog, type SlabCropResult } from "@/app/inventory/_components/slab-crop-dialog";
 import type { SlabEditImage, SlabForEdit } from "@/app/inventory/_lib/slab-edit";
 
@@ -121,7 +121,10 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
     setImageError(null);
     setIsUploading(true);
     try {
-      const { secureUrl, publicId } = await uploadToCloudinary(result.croppedFile);
+      const { secureUrl, publicId } = await uploadToCloudinary(
+        result.croppedFile,
+        { processed: result.processed },
+      );
       let originalUrl: string | null = null;
       let originalPublicId: string | null = null;
       if (result.originalFile) {
@@ -228,7 +231,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
                 name="length"
                 type="number"
                 min="0"
-                step="0.1"
+                step="any"
                 value={form.length}
                 onChange={handleChange}
                 placeholder="0"
@@ -245,7 +248,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
                 name="width"
                 type="number"
                 min="0"
-                step="0.1"
+                step="any"
                 value={form.width}
                 onChange={handleChange}
                 placeholder="0"
@@ -334,7 +337,7 @@ export function EditSlab({ slab }: { slab: SlabForEdit }) {
                       className={`group relative aspect-square overflow-hidden rounded-xl border bg-gray-50 ${markedForDelete ? "border-red-300" : "border-gray-100"}`}
                     >
                       <img
-                        src={image.imageUrl}
+                        src={cldUrl(image.imageUrl, { tier: "thumb" })}
                         alt="Slab photo"
                         className={`h-full w-full object-cover transition-opacity ${markedForDelete ? "opacity-30" : ""}`}
                       />

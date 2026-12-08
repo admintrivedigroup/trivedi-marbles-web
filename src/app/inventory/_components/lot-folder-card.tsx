@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Check, Layers } from "lucide-react";
 
-import { withCloudinaryThumbnail } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
 import { formatNumber } from "@/app/inventory/_lib/format";
 import type { LotFolder } from "@/app/inventory/_lib/lot-folders";
 
@@ -30,7 +30,7 @@ export function LotFolderCard({
         {lot.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={withCloudinaryThumbnail(lot.thumbnailUrl)}
+            src={withSlabThumbnail(lot.thumbnailUrl)}
             alt={lot.marbleName ?? "Lot"}
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           />

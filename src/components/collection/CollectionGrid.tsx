@@ -101,6 +101,7 @@ export function CollectionGrid({ lots, categories }: CollectionGridProps) {
                               src={lot.thumbnailUrl}
                               alt={lot.marbleName}
                               fill
+                              sizes="(min-width: 1280px) 33vw, 50vw"
                               className="object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                           ) : (

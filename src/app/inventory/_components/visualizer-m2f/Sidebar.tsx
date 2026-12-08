@@ -7,7 +7,7 @@ import { formatSlabDimensions } from "@/lib/visualizerM2F/types";
 import type { SlabTexture, PipelineSegment } from "@/lib/visualizerM2F/types";
 import { SurfaceSelector } from "@/app/inventory/_components/visualizer-m2f/SurfaceSelector";
 import { compressImage } from "@/lib/cloudinary/compress";
-import { uploadToCloudinary } from "@/lib/cloudinary/upload";
+import { cldUrl, uploadToCloudinary } from "@/lib/cloudinary/upload";
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -227,7 +227,7 @@ export function Sidebar({
                 >
                   <div className="relative h-[54px] w-[54px] shrink-0 overflow-hidden rounded-md border border-stone-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={slab.thumbnailUrl} alt={slab.marbleName ?? slab.id} className="h-full w-full object-cover" draggable={false} />
+                    <img src={cldUrl(slab.thumbnailUrl, { tier: "thumb", enhance: "none" })} alt={slab.marbleName ?? slab.id} loading="lazy" className="h-full w-full object-cover" draggable={false} />
                     <div className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white/85">
                       <HeartButton active={isFavorite(slab.id)} onClick={() => onToggleFavorite(slab.id)} />
                     </div>
@@ -270,7 +270,7 @@ export function Sidebar({
                 >
                   <div className="relative h-[72px] w-[72px] overflow-hidden rounded-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={slab.thumbnailUrl} alt={slab.marbleName ?? slab.id} className="h-full w-full object-cover" draggable={false} />
+                    <img src={cldUrl(slab.thumbnailUrl, { tier: "thumb", enhance: "none" })} alt={slab.marbleName ?? slab.id} loading="lazy" className="h-full w-full object-cover" draggable={false} />
                     {fetching === slab.id && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

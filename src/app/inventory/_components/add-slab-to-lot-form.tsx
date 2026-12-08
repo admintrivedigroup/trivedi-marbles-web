@@ -134,7 +134,10 @@ export function AddSlabToLotForm({ lot }: { lot: LotMeta }) {
       if (photo) {
         setStatusMessage("Uploading photo...");
         try {
-          const { secureUrl, publicId } = await uploadToCloudinary(photo.croppedFile);
+          const { secureUrl, publicId } = await uploadToCloudinary(
+            photo.croppedFile,
+            { processed: photo.processed },
+          );
           let originalUrl: string | null = null;
           let originalPublicId: string | null = null;
           if (photo.originalFile) {
@@ -275,7 +278,7 @@ export function AddSlabToLotForm({ lot }: { lot: LotMeta }) {
               name="length"
               type="number"
               min="0"
-              step="0.1"
+              step="any"
               value={fields.length}
               onChange={handleChange}
               placeholder="0"
@@ -292,7 +295,7 @@ export function AddSlabToLotForm({ lot }: { lot: LotMeta }) {
               name="width"
               type="number"
               min="0"
-              step="0.1"
+              step="any"
               value={fields.width}
               onChange={handleChange}
               placeholder="0"

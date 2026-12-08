@@ -17,6 +17,7 @@ import {
   type ProposalSlabDetail,
 } from "@/app/inventory/_actions/get-proposal-lot-details";
 import { formatSize } from "@/app/inventory/_lib/format";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 type QuantityNote = "" | "Plus" | "Same";
 
@@ -251,7 +252,7 @@ export function CreateProposalDialog({ open, onOpenChange, lotIds }: CreatePropo
                       <div className="aspect-4/3 w-full bg-gray-100">
                         {slab.photoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={slab.photoUrl} alt="" className="h-full w-full object-cover" />
+                          <img src={cldUrl(slab.photoUrl, { tier: "thumb" })} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
                       <div className="px-1.5 py-1">

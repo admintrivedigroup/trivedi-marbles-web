@@ -15,6 +15,7 @@ import { Checkbox } from "@/app/inventory/_components/ui/checkbox";
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import { formatSize } from "@/app/inventory/_lib/format";
 import type { LotGroup } from "./inventory-quotation";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 type LotSlabPickerModalProps = {
   open: boolean;
@@ -142,7 +143,8 @@ export function LotSlabPickerModal({
                     {slab.thumbnailUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={slab.thumbnailUrl}
+                        src={cldUrl(slab.thumbnailUrl, { tier: "thumb" })}
+                        loading="lazy"
                         alt=""
                         className="h-10 w-14 shrink-0 rounded-md object-cover"
                       />

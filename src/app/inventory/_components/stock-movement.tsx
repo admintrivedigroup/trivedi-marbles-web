@@ -26,6 +26,7 @@ import { useLookupOptions } from "@/app/inventory/_components/lookup-options-con
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
 import type { RecentMovement } from "@/app/inventory/_lib/movement";
 import type { TransferRequest } from "@/app/inventory/_lib/transfers";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 type Tab = "transfer" | "incoming" | "history";
 
@@ -839,7 +840,8 @@ export function StockMovement({
                           {group.thumbnailUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={group.thumbnailUrl}
+                              src={cldUrl(group.thumbnailUrl, { tier: "thumb" })}
+                              loading="lazy"
                               alt={group.marbleName ?? "Marble slab"}
                               className="h-full w-full object-cover"
                             />

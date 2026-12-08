@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Folder } from "lucide-react";
 
-import { withCloudinaryThumbnail } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
 import type { CategoryFolder } from "@/app/inventory/_lib/category-overview";
 
 export function CategoryCard({ category }: { category: CategoryFolder }) {
@@ -16,7 +16,7 @@ export function CategoryCard({ category }: { category: CategoryFolder }) {
         {category.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={withCloudinaryThumbnail(category.thumbnailUrl)}
+            src={withSlabThumbnail(category.thumbnailUrl)}
             alt={category.name}
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           />

@@ -23,7 +23,8 @@ import {
   X,
 } from "lucide-react";
 
-import { withCloudinaryTransforms } from "@/lib/cloudinary/upload";
+import { withSlabThumbnail } from "@/lib/cloudinary/upload";
+import { EnhancedSlabImg } from "@/app/inventory/_components/enhanced-slab-img";
 import type { SlabImage, SlabMovement, ReservationHistoryEntry, SlabSiblingNav } from "@/app/inventory/_lib/slab-detail";
 
 import type { InventoryListSlab } from "@/app/inventory/_lib/inventory-list";
@@ -228,8 +229,10 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
 
   const activeImage = images[activeImageIndex] as SlabImage | undefined;
   const hasOriginal = Boolean(activeImage?.originalUrl);
-  const activeImageSrc = activeImage
-    ? withCloudinaryTransforms(showOriginal && activeImage.originalUrl ? activeImage.originalUrl : activeImage.imageUrl)
+  const activeImageUrl = activeImage
+    ? showOriginal && activeImage.originalUrl
+      ? activeImage.originalUrl
+      : activeImage.imageUrl
     : "";
 
   useEffect(() => {
@@ -352,11 +355,10 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
                     onClick={() => setIsFullscreen(true)}
                     className="relative block w-full cursor-zoom-in"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={activeImageSrc}
+                    <EnhancedSlabImg
+                      url={activeImageUrl}
                       alt={`Slab ${slab.slabCode ?? ""}`}
-                      className="aspect-9/8 w-full object-cover"
+                      className="aspect-9/8 w-full bg-neutral-900 object-contain"
                     />
                   </button>
                   {hasOriginal && (
@@ -427,7 +429,7 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={withCloudinaryTransforms(img.imageUrl)}
+                      src={withSlabThumbnail(img.imageUrl)}
                       alt={`Photo ${idx + 1}`}
                       className="h-full w-full object-cover"
                     />
@@ -734,25 +736,27 @@ export function SlabDetail({ images, movements, reservationHistory, slab, isInTr
             </button>
           )}
 
-          {/* Compare toggle */}
-          {hasOriginal && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowOriginal((v) => !v);
-              }}
-              className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
-            >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              {showOriginal ? "Cropped" : "Compare"}
-            </button>
-          )}
+          <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
+            {/* Compare toggle */}
+            {hasOriginal && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowOriginal((v) => !v);
+                }}
+                className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                {showOriginal ? "Cropped" : "Compare"}
+              </button>
+            )}
+          </div>
 
           {/* Image */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activeImageSrc}
+          <EnhancedSlabImg
+            url={activeImageUrl}
+            tier="full"
             alt={`Slab ${slab.slabCode ?? ""}`}
             className="max-h-screen max-w-full object-contain"
             onClick={(e) => e.stopPropagation()}

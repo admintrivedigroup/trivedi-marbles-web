@@ -15,6 +15,7 @@ import {
   BASE_URL,
 } from "@/lib/journal/seo-fallbacks";
 import { CharCount, Field, TextArea, TextInput } from "./field-kit";
+import { cldUrl } from "@/lib/cloudinary/upload";
 
 export type RobotsChoice = "index-follow" | "noindex-follow" | "noindex-nofollow";
 
@@ -162,7 +163,7 @@ export function SeoPanel({
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">Social Share Preview</p>
             {effectiveSocialImage ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={effectiveSocialImage} alt="" className="mb-2 h-32 w-full rounded-lg object-cover" />
+              <img src={cldUrl(effectiveSocialImage, { tier: "card", enhance: "none" })} alt="" className="mb-2 h-32 w-full rounded-lg object-cover" />
             ) : null}
             <p className="text-sm font-medium text-gray-900">{effectiveSocialTitle}</p>
             <p className="line-clamp-2 text-xs text-gray-500">{effectiveSocialDescription}</p>
